@@ -4,7 +4,7 @@ if (isOptions) document.body.classList.add("options");
 const defaults = {enabled:true,startup:"on",sites:["7movies.la"]};
 app.innerHTML = `
 <div class="topbar">
-  <a class="github" href="https://github.com/oscarrego" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile" title="GitHub profile">
+  <a class="github" href="https://github.com/oscarrego/Redirect-Blocker" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub repository">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.1c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.12.08 1.71 1.15 1.71 1.15 1 1.72 2.62 1.22 3.26.93.1-.73.39-1.22.71-1.5-2.48-.28-5.09-1.24-5.09-5.51 0-1.22.43-2.21 1.14-2.99-.11-.28-.49-1.41.11-2.94 0 0 .94-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.11-1.44 3.05-1.14 3.05-1.14.6 1.53.22 2.66.11 2.94.71.78 1.14 1.77 1.14 2.99 0 4.28-2.62 5.22-5.11 5.5.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
   </a>
 </div>
