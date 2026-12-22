@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#24282d;--muted:#626970;--line:#d2d5d8;--blue:#28567d;--green:#27834a;--red:#bd4141}
+body{margin:0;background:#f3f4f5;color:var(--ink);font:13px/1.45 Arial,Helvetica,sans-serif;min-width:340px}
+main{width:370px;padding:14px;margin:0 auto}
+body.options main{width:min(600px,100%);padding:24px}
+.topbar{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:14px}
+.github{display:grid;place-items:center;width:29px;height:29px;border:1px solid #c4c8cc;border-radius:3px;color:#30343a;background:#fff}
+.github svg{width:19px;height:19px}.github:hover{background:#e7eaed}
+.brand,.row{display:flex;align-items:center;gap:11px}
+.brand{margin-bottom:15px}.logo{width:42px;height:42px;flex:none}
+h1,h2,p{margin:0}h1{font-size:21px;font-weight:600;letter-spacing:-.5px;line-height:1.2}
+h2{font-size:14px;font-weight:700;margin-bottom:3px}
+.muted{color:var(--muted);font-size:12px}
+section{background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px;margin:10px 0}
+.row{justify-content:space-between}
+label{font-weight:600}
+button,input{font:inherit}
+button{cursor:pointer;background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:3px;padding:7px 12px;font-weight:600}
+button.secondary{background:#fff;color:var(--ink);border-color:#b8bdc2}
+button:hover{filter:brightness(.96)}
+.switch{position:relative;flex:none;width:59px;height:27px;border:1px solid #a33636;border-radius:14px;background:var(--red);padding:0;color:#fff}
+.switch:before{content:"OFF";position:absolute;right:6px;top:5px;font-size:10px;line-height:15px;font-weight:700}
+.switch:after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:transform .15s}
+.switch[aria-checked=true]{background:var(--green);border-color:#206b3d}
+.switch[aria-checked=true]:before{content:"ON";left:8px;right:auto}
+.switch[aria-checked=true]:after{transform:translateX(31px)}
+input{width:100%;min-width:0;background:#fff;color:var(--ink);border:1px solid #aeb4ba;border-radius:3px;padding:7px 8px}
+form{display:flex;gap:7px;margin:10px 0 2px}
+.site{padding:8px 0;border-top:1px solid #e0e2e4;overflow-wrap:anywhere}
+.remove{padding:4px 8px;font-size:12px}
+.error{color:#a22;font-size:12px}.error:empty{display:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.switch:after{transition:none}}
+
+main{position:relative}
+.topbar{position:absolute;right:14px;top:14px;border:0;padding:0;margin:0}
+body.options .topbar{right:24px;top:24px}
+.brand{min-height:42px;padding-right:38px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.github{width:32px;height:32px}

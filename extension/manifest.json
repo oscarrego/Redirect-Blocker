@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Redirect Blocker",
+  "version": "1.4.0",
+  "description": "Block off-site navigation from your saved websites.",
+  "permissions": [
+    "storage",
+    "declarativeNetRequest",
+    "webNavigation",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Redirect Blocker",
+    "default_icon": {
+      "32": "icons/icon32.png",
+      "16": "icons/icon16.png"
+    }
+  },
+  "options_page": "options.html",
+  "minimum_chrome_version": "128",
+  "icons": {
+    "32": "icons/icon32.png",
+    "16": "icons/icon16.png",
+    "128": "icons/icon128.png",
+    "48": "icons/icon48.png"
+  }
+}
