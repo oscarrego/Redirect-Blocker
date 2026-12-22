@@ -31,5 +31,10 @@
     "16": "icons/icon16.png",
     "128": "icons/icon128.png",
     "48": "icons/icon48.png"
+  },
+  "commands": {
+    "toggle-protection": {
+      "description": "Toggle Redirect Blocker protection"
+    }
   }
 }

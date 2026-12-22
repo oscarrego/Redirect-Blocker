@@ -174,3 +174,28 @@ chrome.webNavigation.onErrorOccurred.addListener(d=>{
   });
 });
 chrome.tabs.onRemoved.addListener(id=>enqueue(()=>forget(id)));
+
+async function changeProtection(enabled) {
+  const state=await chrome.storage.local.get(defaults);
+  const next=typeof enabled==="boolean" ? enabled : !state.enabled;
+  const tabs=await chrome.tabs.query({lastFocusedWindow:true});
+  const web=tabs.filter(t=>/^https?:\/\//i.test(t.url || ""));
+  const active=web.find(t=>t.active) ||
+    web.sort((a,b)=>(b.lastAccessed || 0)-(a.lastAccessed || 0))[0];
+  await chrome.storage.local.set({enabled:next});
+  await sync();
+  if (active && active.id !== undefined) {
+    try { await chrome.tabs.reload(active.id); } catch {}
+  }
+}
+chrome.runtime.onMessage.addListener((message,_sender,respond)=>{
+  if (message.type!=="toggle-protection") return;
+  enqueue(async()=>{
+    try { await changeProtection(message.enabled); respond({ok:true}); }
+    catch(error) { respond({ok:false,error:String(error)}); }
+  });
+  return true;
+});
+chrome.commands.onCommand.addListener(command=>{
+  if (command==="toggle-protection") enqueue(()=>changeProtection());
+});

@@ -37,3 +37,11 @@ main{position:relative}
 body.options .topbar{right:24px;top:24px}
 .brand{min-height:42px;padding-right:38px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .github{width:32px;height:32px}
+
+.remove{display:grid;place-items:center;width:30px;height:30px;padding:5px;color:#69727b;border-color:transparent;background:transparent;flex:none}
+.remove svg{width:19px;height:19px}
+.remove:hover,.remove:focus-visible{color:#bd4141;background:#fff0f0;border-color:#e3b5b5}
+.undo-notice:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding:8px;background:#eef4fa;border:1px solid #c9d9e7;border-radius:3px;overflow-wrap:anywhere}
+.more{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}
+.more summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.more p{margin:8px 0}.more button{margin:3px 4px 0 0}

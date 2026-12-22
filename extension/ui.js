@@ -20,15 +20,21 @@ app.innerHTML = `
   <h2>Saved websites</h2><p class="muted">A saved domain includes all its pages and subdomains.</p>
   <form id="add"><input id="url" aria-label="Website URL" placeholder="https://example.com" required><button>Add</button></form>
   <p id="error" class="error" role="alert"></p><div id="sites"></div>
+  <div id="undo-notice" class="undo-notice" hidden><span id="undo-text"></span><button id="undo" class="secondary">Undo</button></div>
 </section>
 <section>
   <h2>Startup</h2>
   <div class="row"><div><label for="startup">Protection at startup</label><p class="muted">Set the default when the browser opens.</p></div>
   <button id="startup" class="switch" role="switch" aria-label="Protection at startup" aria-checked="false"></button></div>
 </section>
-` + (isOptions ? "" : '<button id="open" class="secondary">Open settings</button>');
+<details class="more"><summary>More options</summary>
+  <p class="muted">Choose a keyboard shortcut to toggle protection.</p>
+  <button id="shortcut" class="secondary">Configure shortcut</button>
+  ${isOptions ? "" : '<button id="open" class="secondary">Open settings</button>'}
+</details>`;
 const el = id => document.getElementById(id);
 let state = {...defaults};
+let pendingUndo=null;
 function startupOn() {
   return state.startup === "remember" ? state.enabled : state.startup === "on";
 }
@@ -46,10 +52,14 @@ function render() {
     const row=document.createElement("div"); row.className="row site";
     const label=document.createElement("span"); label.textContent=host;
     const remove=document.createElement("button"); remove.className="secondary remove";
-    remove.textContent="Remove"; remove.setAttribute("aria-label","Remove "+host);
+    remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>'; remove.title="Remove "+host; remove.setAttribute("aria-label","Remove "+host);
     remove.onclick=async()=>{
       const current=await chrome.storage.local.get(defaults);
+      const index=current.sites.indexOf(host);
       await chrome.storage.local.set({sites:current.sites.filter(s=>s!==host)});
+      pendingUndo={host,index};
+      el("undo-text").textContent=host+" removed.";
+      el("undo-notice").hidden=false;
     };
     row.append(label,remove); list.append(row);
   }
@@ -75,13 +85,24 @@ el("add").onsubmit=async e=>{
 };
 el("toggle").onclick=async()=>{
   const current=await chrome.storage.local.get(defaults);
-  await chrome.storage.local.set({enabled:!current.enabled});
+  await chrome.runtime.sendMessage({type:"toggle-protection",enabled:!current.enabled});
 };
 el("startup").onclick=async()=>{
   const current=await chrome.storage.local.get(defaults);
   const on=current.startup==="remember" ? current.enabled : current.startup==="on";
   await chrome.storage.local.set({startup:on ? "off" : "on"});
 };
+el("undo").onclick=async()=>{
+  if (!pendingUndo) return;
+  const {host,index}=pendingUndo;
+  const current=await chrome.storage.local.get(defaults);
+  if (!current.sites.includes(host)) {
+    const sites=[...current.sites]; sites.splice(Math.max(0,index),0,host);
+    await chrome.storage.local.set({sites});
+  }
+  pendingUndo=null; el("undo-notice").hidden=true;
+};
+el("shortcut").onclick=()=>chrome.tabs.create({url:"chrome://extensions/shortcuts"});
 if (!isOptions) el("open").onclick=()=>chrome.runtime.openOptionsPage();
 chrome.storage.onChanged.addListener((changes,area)=>{
   if (area==="local") {
