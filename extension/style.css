@@ -45,3 +45,9 @@ body.options .topbar{right:24px;top:24px}
 .more{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}
 .more summary{cursor:pointer;font-weight:600;color:var(--ink)}
 .more p{margin:8px 0}.more button{margin:3px 4px 0 0}
+
+.switch:disabled{cursor:default;opacity:1;filter:none}
+
+/* Keep interface labels from being selected. URL fields remain editable. */
+body{-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}

@@ -18,7 +18,7 @@ function tabRule(id,record) {
   const action = record.url ? {type:"redirect",redirect:{url:record.url}} : {type:"block"};
   return {id:Number(id)+1,priority:10,action,condition:{
     tabIds:[Number(id)],urlFilter:"|http",resourceTypes:["main_frame"],
-    excludedRequestDomains:[record.host]
+    initiatorDomains:[record.host],excludedRequestDomains:[record.host]
   }};
 }
 async function putRule(id,record) {
@@ -45,27 +45,17 @@ async function returnToSource(id,source) {
     } catch {}
   }
 }
-function dynamicRules(sites) {
-  return sites.flatMap((host,i) => {
-    const same = ["http://","https://","//"].flatMap(s =>
-      [host,"*."+host].flatMap(h=>["","/*",":*"].map(x=>s+h+x)));
-    return [
-      {id:i*2+1,priority:1,action:{type:"block"},condition:{
-        urlFilter:"|http",resourceTypes:["main_frame"],initiatorDomains:[host],
-        excludedRequestDomains:[host]}},
-      {id:i*2+2,priority:1,action:{type:"block"},condition:{
-        requestDomains:[host],resourceTypes:["main_frame"],
-        responseHeaders:[{header:"location",values:["http://*","https://*","//*"]}],
-        excludedResponseHeaders:[{header:"location",values:same}]}}
-    ];
-  });
-}
 async function sync() {
   const state = await chrome.storage.local.get(defaults);
   const d = chrome.declarativeNetRequest;
   const old = await d.getDynamicRules();
-  await d.updateDynamicRules({removeRuleIds:old.map(r=>r.id),
-    addRules:state.enabled ? dynamicRules(state.sites) : []});
+  const earlyRules=state.enabled ? state.sites.map((host,i)=>({
+    id:i+1,priority:5,action:{type:"block"},condition:{
+      initiatorDomains:[host],excludedRequestDomains:[host],
+      urlFilter:"|http",resourceTypes:["main_frame"]
+    }
+  })) : [];
+  await d.updateDynamicRules({removeRuleIds:old.map(r=>r.id),addRules:earlyRules});
   const scripts = await chrome.scripting.getRegisteredContentScripts();
   if (scripts.length) await chrome.scripting.unregisterContentScripts({ids:scripts.map(s=>s.id)});
   if (state.enabled && state.sites.length) {
@@ -88,6 +78,7 @@ async function sync() {
     if (rules.length) await d.updateSessionRules({addRules:rules});
   }
   await save(tabs);
+  await refreshBadges();
   for (const id of Object.keys(tabs)) {
     try {
       await chrome.scripting.executeScript({target:{tabId:Number(id)},files:["blocker-main.js"],world:"MAIN"});
@@ -116,13 +107,12 @@ chrome.webNavigation.onBeforeNavigate.addListener(d=>{
     const tabs = await records();
     const r = tabs[d.tabId];
     if (r && r.source !== undefined && !belongs(d.url,r.host) && d.url!=="about:blank") {
+      let tab;
+      try { tab=await chrome.tabs.get(d.tabId); } catch { await forget(d.tabId); return; }
+      if (tab.url && tab.url!=="about:blank" && !belongs(tab.url,r.host)) {
+        await forget(d.tabId); return;
+      }
       await returnToSource(d.tabId,r.source); return;
-    }
-    const host = siteFor(d.url,s.sites);
-    if (!r && host) {
-      tabs[d.tabId]={host};
-      await save(tabs);
-      await putRule(d.tabId,tabs[d.tabId]);
     }
   });
 });
@@ -133,7 +123,10 @@ chrome.webNavigation.onCommitted.addListener(d=>{
     if (!s.enabled) return;
     const tabs = await records();
     const host = siteFor(d.url,s.sites);
-    if (!host) return;
+    if (!host) {
+      if (tabs[d.tabId]) await forget(d.tabId);
+      return;
+    }
     const prior = tabs[d.tabId];
     const record = {...prior,host,url:d.url};
     tabs[d.tabId]=record;
@@ -156,6 +149,12 @@ chrome.webNavigation.onReferenceFragmentUpdated.addListener(rememberLocation);
 chrome.webNavigation.onCreatedNavigationTarget.addListener(d=>enqueue(async()=>{
   const tabs=await records(), source=tabs[d.sourceTabId];
   if (!source) return;
+  const state=await chrome.storage.local.get(defaults);
+  let sourceTab;
+  try { sourceTab=await chrome.tabs.get(d.sourceTabId); } catch { return; }
+  if (!state.enabled || !siteFor(sourceTab.url,state.sites) || !belongs(sourceTab.url,source.host)) {
+    await forget(d.sourceTabId); return;
+  }
   const origin=source.source ?? d.sourceTabId;
   if (!belongs(d.url,source.host)) {
     await returnToSource(d.tabId,origin); return;
@@ -168,7 +167,13 @@ chrome.webNavigation.onErrorOccurred.addListener(d=>{
   if (d.frameId!==0 || d.tabId<0) return;
   enqueue(async()=>{
     const tabs=await records(), r=tabs[d.tabId];
-    if (!r || belongs(d.url,r.host)) return;
+    if (!r) return;
+    let tab;
+    try { tab=await chrome.tabs.get(d.tabId); } catch { await forget(d.tabId); return; }
+    if (tab.url && !belongs(tab.url,r.host) && tab.url!=="about:blank") {
+      await forget(d.tabId); return;
+    }
+    if (belongs(d.url,r.host)) return;
     if (r.source !== undefined) await returnToSource(d.tabId,r.source);
     else if (r.url) await chrome.tabs.update(d.tabId,{url:r.url});
   });
@@ -198,4 +203,25 @@ chrome.runtime.onMessage.addListener((message,_sender,respond)=>{
 });
 chrome.commands.onCommand.addListener(command=>{
   if (command==="toggle-protection") enqueue(()=>changeProtection());
+});
+
+async function refreshBadge(tabId) {
+  try {
+    const tab=await chrome.tabs.get(tabId);
+    const s=await chrome.storage.local.get(defaults);
+    const active=s.enabled && !!siteFor(tab.url,s.sites);
+    await chrome.action.setBadgeBackgroundColor({tabId,color:active ? "#27834a" : "#68727d"});
+    await chrome.action.setBadgeText({tabId,text:active ? "ON" : "OFF"});
+    await chrome.action.setTitle({tabId,title:active ? "Redirect Blocker: active on this site" : "Redirect Blocker: inactive on this site"});
+  } catch {}
+}
+async function refreshBadges() {
+  for (const tab of await chrome.tabs.query({})) if (tab.id >= 0) await refreshBadge(tab.id);
+}
+chrome.webNavigation.onCommitted.addListener(d=>{
+  if (d.frameId===0 && d.tabId>=0) refreshBadge(d.tabId);
+});
+chrome.tabs.onActivated.addListener(d=>refreshBadge(d.tabId));
+chrome.tabs.onUpdated.addListener((id,change)=>{
+  if (change.url || change.status==="complete") refreshBadge(id);
 });

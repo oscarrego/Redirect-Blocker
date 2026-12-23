@@ -39,9 +39,10 @@ function startupOn() {
   return state.startup === "remember" ? state.enabled : state.startup === "on";
 }
 function render() {
-  el("toggle").setAttribute("aria-checked",String(state.enabled));
+  el("toggle").setAttribute("aria-checked",String(isOptions && state.enabled));
   el("startup").setAttribute("aria-checked",String(startupOn()));
-  el("status").textContent = state.enabled ? "Protection is on" : "Protection is off";
+  el("status").textContent = state.enabled ? "Checking this site…" : "Protection is off";
+  refreshSiteStatus();
   const list = el("sites");
   list.replaceChildren();
   if (!state.sites.length) {
@@ -64,7 +65,37 @@ function render() {
     row.append(label,remove); list.append(row);
   }
 }
-function normalize(input) {
+async function refreshSiteStatus() {
+  const toggle=el("toggle");
+  if (isOptions) {
+    el("startup").disabled=false;
+    el("startup").setAttribute("aria-checked",String(startupOn()));
+    toggle.disabled=false;
+    toggle.setAttribute("aria-checked",String(state.enabled));
+    el("status").textContent=state.enabled ? "Enabled for saved sites" : "Disabled for saved sites";
+    return;
+  }
+  try {
+    const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+    const host=tab?.url ? new URL(tab.url).hostname : "";
+    const listed=state.sites.some(s=>host===s || host.endsWith("."+s));
+    const active=listed && state.enabled;
+    el("startup").disabled=!listed;
+    el("startup").setAttribute("aria-checked",String(listed && startupOn()));
+    el("startup").title=listed ? "Startup preference for saved sites" : "Startup protection applies only to saved sites";
+    toggle.setAttribute("aria-checked",String(active));
+    toggle.disabled=!listed;
+    toggle.title=listed ? "Toggle protection for saved sites" : "Protection is available on saved sites";
+    el("status").textContent=active ? "Active on this site" :
+      listed ? "Protection is off" : "Inactive · site not listed";
+  } catch {
+    toggle.setAttribute("aria-checked","false");
+    toggle.disabled=true;
+    el("startup").disabled=true;
+    el("startup").setAttribute("aria-checked","false");
+    el("status").textContent="Inactive on this site";
+  }
+}function normalize(input) {
   const raw=input.trim();
   const url=new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : "https://"+raw);
   if (!["http:","https:"].includes(url.protocol) || url.username || url.password ||
