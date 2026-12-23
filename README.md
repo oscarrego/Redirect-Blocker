@@ -9,8 +9,6 @@ Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and
 Protected tabs may restore their last saved-site URL after a redirect. Some browser-level navigation can escape extension controls.
 
 
-## Interface preview
+## Extension preview
 
-| Protection active | Site not listed |
-| --- | --- |
-| ![Protection active](assets/frqwrqqq.png) | ![Site not listed](assets/getwfwdad.png) |
+![Redirect Blocker interface preview](assets/frqwrqqq.png)
